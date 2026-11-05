@@ -250,6 +250,7 @@ model User {
   updatedAt         DateTime                  @updatedAt
   profile           Profile?
   sessions          Session[]
+  valuations        PropertyValuation[]
   favorites         Favorite[]
   savedSearches     SavedSearch[]
   enquiries         Enquiry[]                 @relation("EnquirySeekers")
@@ -1128,4 +1129,28 @@ model ModerationAuditLog {
 
   @@index([entityType, entityId, createdAt])
   @@index([actorId, createdAt])
+}
+
+model PropertyValuation {
+  id               String   @id @default(cuid())
+  userId           String
+  propertyType     String
+  condition        String
+  address          String
+  latitude         Float
+  longitude        Float
+  landSizeSqm      Decimal? @db.Decimal(14, 2)
+  buildingSizeSqm  Decimal? @db.Decimal(14, 2)
+  amenities        String[]
+  currencyCode     String   @db.VarChar(3)
+  lowValue         Decimal  @db.Decimal(18, 2)
+  averageValue     Decimal  @db.Decimal(18, 2)
+  highValue        Decimal  @db.Decimal(18, 2)
+  confidence       String
+  comparableCount  Int
+  comparables      Json
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

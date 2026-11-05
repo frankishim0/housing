@@ -77,7 +77,7 @@ export default function AuthPage() {
                     <option value="DEVELOPER">Developer</option>
                   </select>
                 </label>
-                <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Country</span>                <SearchableCountrySelect value={countryCode} onChange={(value) => {
+                <label className="block text-sm font-medium text-slate-700">                <span className="mb-2 block">Country</span><SearchableCountrySelect value={countryCode} onChange={(value) => {
                                   setPhone((current) => withCallingCode(current, countryCode, value));
                                   setCountryCode(value);
                                   setPreferredCurrency(value ? getCountryCurrency(value) : 'USD');
