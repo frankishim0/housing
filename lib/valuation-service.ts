@@ -26,6 +26,7 @@ export async function findComparables(input: ValuationInput): Promise<Comparable
         locationId: { in: locationIds },
         price: { gt: 0 },
         size: { gt: 0 },
+        ...(input.excludePropertyId ? { id: { not: input.excludePropertyId } } : {}),
       },
       select: { id: true, slug: true, title: true, type: true, price: true, size: true, sizeUnit: true, location: { select: { latitude: true, longitude: true, area: true, city: true } } },
       orderBy: { createdAt: 'desc' },

@@ -24,6 +24,7 @@ export const valuationInputSchema = z.object({
   buildingSize: optionalArea,
   amenities: z.array(z.enum(VALUATION_AMENITIES)).max(VALUATION_AMENITIES.length).default([]),
   currencyCode: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/),
+  excludePropertyId: z.string().trim().min(1).max(64).optional(),
 }).superRefine((value, context) => {
   const primary = value.propertyType === 'Land' ? value.landSize : value.buildingSize ?? value.landSize;
   if (!primary) {

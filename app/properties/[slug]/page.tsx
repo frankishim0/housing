@@ -10,6 +10,8 @@ import { canViewNonPublicProperty, isPubliclyVisibleStatus } from '@/lib/propert
 import { FavoriteButton } from '@/components/favorite-button';
 import { PropertyContactActions } from '@/components/property-contact-actions';
 import { CurrencyPrice } from '@/components/currency-price';
+import { PropertyValueEstimator } from '@/components/property-value-estimator';
+import { VALUATION_AMENITIES } from '@/lib/valuation';
 import { convertMeasurement, formatMeasurement } from '@/lib/international';
 import { PropertyMap } from '@/components/property-map';
 import { PropertyMediaManager } from '@/components/property-media-manager';
@@ -160,7 +162,31 @@ export default async function PropertyDetailsPage({ params }: { params: Promise<
               </div>
               <div className="text-right">
                 <CurrencyPrice amount={property.price} currency={property.currency} preferredCurrency={currentUser?.preferredCurrency ?? 'USD'} className="text-3xl font-bold text-slate-900" />
-                <p className="text-sm text-slate-500">{property.listingType} • {property.status}</p>
+                <p className="text-sm text-slate-500">{property.listingType === 'Sale' ? 'Asking price · ' : ''}{property.listingType} • {property.status}</p>
+                {property.listingType === 'Sale' && (
+                  <PropertyValueEstimator
+                    signedIn={Boolean(currentUser)}
+                    currency={property.currency}
+                    userCurrency={currentUser?.preferredCurrency}
+                    askingPrice={{ amount: property.price, currency: property.currency }}
+                    prefill={{
+                      address: [property.location.address, property.location.area, property.location.city, property.location.state, property.location.country].filter(Boolean).join(', '),
+                      latitude: property.location.latitude ?? null,
+                      longitude: property.location.longitude ?? null,
+                      propertyType: property.type,
+                      ...(property.type === 'Land' ? { landSize: property.size } : { buildingSize: property.size }),
+                      areaUnit: property.sizeUnit,
+                      amenities: [
+                        property.hasPool && 'Swimming pool',
+                        property.hasSecurity && 'Security',
+                        (property.parkingSpaces ?? 0) > 0 && 'Parking',
+                        property.furnished && 'Furnished',
+                        ...property.amenities.filter((name) => (VALUATION_AMENITIES as readonly string[]).includes(name)),
+                      ].filter((item): item is string => Boolean(item)),
+                      excludePropertyId: property.id,
+                    }}
+                  />
+                )}
               </div>
             </div>
 
