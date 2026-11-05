@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import type { PropertyValuation } from '@prisma/client';
 import { ValuationForm } from '@/components/valuation-form';
 import { getSessionUser } from '@/lib/auth';
 import { formatCurrency } from '@/lib/format';
@@ -25,7 +26,7 @@ export default async function ValuationsPage() {
         <h2 className="text-xl font-bold text-slate-900">Your valuation history</h2>
         {history.length ? (
           <ul className="mt-4 divide-y rounded-2xl border border-slate-200 bg-white">
-            {history.map((item) => (
+            {history.map((item: PropertyValuation) => (
               <li key={item.id}>
                 <Link href={`/dashboard/valuations/${item.id}`} className="flex flex-col gap-1 px-4 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between">
                   <span className="min-w-0"><span className="block truncate font-medium text-slate-900">{item.propertyType} · {item.address}</span><span className="text-xs text-slate-500">{item.createdAt.toISOString().slice(0, 10)}</span></span>
