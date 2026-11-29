@@ -22,7 +22,7 @@ export default async function TransactionReceiptPage({ params }: { params: Promi
     <main className="mx-auto max-w-3xl px-4 py-10">
       <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm print:border-0 print:shadow-none">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div><p className="text-sm font-semibold uppercase tracking-widest text-emerald-700">Homes Worldwide</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Transaction receipt</h1></div>
+          <div><p className="text-sm font-semibold uppercase tracking-widest text-emerald-700">Nova Domus</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Transaction receipt</h1></div>
           <PrintButton />
         </div>
         <p className="mt-6 text-sm text-slate-600">Receipt reference <span className="font-semibold text-slate-900">{transaction.reference}</span></p>

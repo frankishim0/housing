@@ -1,6 +1,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Building2, CheckCircle2, MapPin, MessageSquareText, ShieldCheck, Star, TrendingUp } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ArrowRight, Building2, CalendarClock, CheckCircle2, Home, MapPin, MessageSquareText, Search, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
+import { Logo } from '@/components/brand-logo';
+import { CurrencyPrice } from '@/components/currency-price';
 import { PropertyCard } from '@/components/property-card';
 import { SearchForm } from '@/components/search-form';
 import { prisma } from '@/lib/prisma';
@@ -12,19 +15,46 @@ import { NearbyProperties } from '@/components/nearby-properties';
 
 export const dynamic = 'force-dynamic';
 
-const categories = [
-  { name: 'Residential', count: 'Apartments, houses, villas, and more', color: 'bg-emerald-100 text-emerald-700' },
-  { name: 'Short stays', count: 'Flexible furnished rentals', color: 'bg-sky-100 text-sky-700' },
-  { name: 'Commercial', count: 'Retail, offices, and industrial', color: 'bg-amber-100 text-amber-700' },
-  { name: 'Land', count: 'Lots, farms, and development sites', color: 'bg-violet-100 text-violet-700' },
+const HERO_FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1560185007-cde436f6a4d0?auto=format&fit=crop&w=1200&q=80';
+const MARKET_FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80';
+
+const quickTypes = ['Apartment', 'House', 'Villa', 'Duplex', 'Condo', 'Townhouse', 'Studio', 'Penthouse', 'Land', 'Office', 'Shop/Retail', 'Commercial property'];
+
+const trustPoints = [
+  { icon: Wallet, title: 'Prices in your currency', copy: 'Every listing converts to the currency you choose.' },
+  { icon: ShieldCheck, title: 'Verified owners and agents', copy: 'Identity and professional checks show on each listing.' },
+  { icon: CalendarClock, title: 'Viewings and calls', copy: 'Request a viewing, or talk to the owner by message or video call.' },
+  { icon: CheckCircle2, title: 'Payments in one place', copy: 'Pay through Nova Domus and track every transaction.' },
 ];
 
-const stats = [
-  { label: 'Explore', value: 'Any country' },
-  { label: 'Currency', value: 'Local prices' },
-  { label: 'Professionals', value: 'Verified-ready' },
-  { label: 'Contact', value: 'Cross-border' },
+const browseBy = [
+  { icon: Home, title: 'Homes for sale', copy: 'Apartments, houses and villas', href: '/search?listingType=SALE' },
+  { icon: Building2, title: 'Rentals', copy: 'Long-term homes to rent', href: '/search?listingType=RENT' },
+  { icon: MapPin, title: 'Short stays', copy: 'Furnished, flexible rentals', href: '/search?listingType=SHORT_TERM_RENT' },
+  { icon: TrendingUp, title: 'Land and commercial', copy: 'Plots, offices and retail', href: '/search?type=Land' },
 ];
+
+const steps = [
+  { title: 'Search', copy: 'Filter by place, price, size, amenities and property type.' },
+  { title: 'Connect', copy: 'Message the owner or agent, and request a viewing.' },
+  { title: 'Close', copy: 'Pay, track the transaction and keep every receipt.' },
+];
+
+function Section({ title, href, linkLabel, children }: { title: string; href?: string; linkLabel?: string; children: ReactNode }) {
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <h2 className="font-display text-3xl font-bold tracking-tight text-ink">{title}</h2>
+        {href && linkLabel && (
+          <Link href={href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
+            {linkLabel} <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 export default async function HomePage() {
   const currentUser = await getSessionUser();
@@ -68,6 +98,10 @@ export default async function HomePage() {
   const luxuryProperties = luxuryRecords.map((property) => presentProperty(property));
   const rentals = rentRecords.map((property) => presentProperty(property));
   const propertiesForSale = saleRecords.map((property) => presentProperty(property));
+  const photoByCity = new Map<string, string>(presented.map((property): [string, string] => [property.location.city, property.image]));
+  const heroProperty = presented[0];
+  const preferredCurrency = currentUser?.preferredCurrency ?? 'USD';
+  const preferredMeasurement = currentUser?.measurementUnit;
   const popularLocations = (await prisma.location.findMany({
     where: { properties: { some: { status: 'PUBLISHED' } } },
     include: { _count: { select: { properties: true } } },
@@ -80,253 +114,244 @@ export default async function HomePage() {
     countryCode: location.countryCode,
     region: location.state,
     listings: location._count.properties,
-    image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80',
+    image: photoByCity.get(location.city) ?? MARKET_FALLBACK_IMAGE,
   }));
 
+  const cards = (list: typeof presented) => (
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {list.map((property) => (
+        <PropertyCard key={property.id} property={property} preferredCurrency={preferredCurrency} preferredMeasurement={preferredMeasurement} />
+      ))}
+    </div>
+  );
+  const fieldClass = 'w-full rounded-xl border border-transparent bg-slate-100 px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-brand focus:bg-white';
+
   return (
-    <main className="bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white/80 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-5 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-600 text-lg font-bold text-white">N</div>
-            <div>
-              <p className="text-xl font-bold tracking-tight">Homes Worldwide</p>
-              <p className="text-xs text-slate-500">Global real-estate marketplace</p>
+    <main className="bg-paper text-slate-900">
+      <div className="on-ink relative isolate overflow-hidden bg-ink text-paper">
+        <header>
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-5 lg:px-8">
+            <Logo onDark />
+            <nav aria-label="Main" className="hidden items-center gap-7 text-sm font-medium text-white/75 md:flex">
+              <Link href="/search" className="transition hover:text-white">Buy</Link>
+              <Link href="/search?listingType=RENT" className="transition hover:text-white">Rent</Link>
+              <Link href="/messages" className="transition hover:text-white">Messages</Link>
+              <Link href="/dashboard" className="transition hover:text-white">Dashboard</Link>
+              <Link href="/listings/new" className="transition hover:text-white">List property</Link>
+            </nav>
+            <div className="flex items-center gap-2.5">
+              <Link href="/messages" className="hidden h-9 w-9 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 sm:flex md:hidden" aria-label="Messages"><MessageSquareText size={19} /></Link>
+              <Link href="/auth" className="whitespace-nowrap rounded-full border border-white/25 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-white/10 sm:px-4">Log in</Link>
+              <Link href="/auth" className="whitespace-nowrap rounded-full bg-nova px-3.5 py-2 text-sm font-semibold text-ink transition hover:brightness-95 sm:px-4">Join now</Link>
             </div>
           </div>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-            <Link href="/search">Buy</Link>
-            <Link href="/search?listingType=Rent">Rent</Link>
-            <Link href="/messages" className="hidden md:inline">Messages</Link>
-            <Link href="/dashboard">Dashboard</Link>
-            <Link href="/listings/new">List property</Link>
-          </nav>
-          <div className="flex items-center gap-3">
-            <Link href="/messages" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 md:hidden" aria-label="Messages"><MessageSquareText size={19} /></Link>
-            <Link href="/auth" className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700">Log in</Link>
-            <Link href="/auth" className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Join now</Link>
-          </div>
-        </div>
-      </header>
+        </header>
 
-      <section className="relative overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.18),_transparent_40%),linear-gradient(180deg,_#f8fafc_0%,_#edfdf6_100%)]">
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 lg:grid-cols-[1.2fr_0.8fr] lg:px-8 lg:py-24">
+        <section className="mx-auto grid max-w-7xl gap-14 px-4 pb-20 pt-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-8 lg:pb-28 lg:pt-14">
           <div>
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700">
-              <ShieldCheck size={16} /> A more open property marketplace
-            </div>
-            <h1 className="max-w-xl text-5xl font-black tracking-tight text-slate-900 sm:text-6xl">{t.heroTitle}</h1>
-            <p className="mt-5 max-w-xl text-lg text-slate-600">
-              {t.heroDescription}
-            </p>
+            <h1 className="font-display max-w-2xl text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">{t.heroTitle}</h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75">{t.heroDescription}</p>
 
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="/search" className="rounded-full bg-emerald-600 px-6 py-3 font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700">Explore properties</Link>
-              <Link href="/listings/new" className="rounded-full border border-slate-200 bg-white px-6 py-3 font-semibold text-slate-700">List your property</Link>
-            </div>
-
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {stats.map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-slate-200 bg-white/80 p-4 shadow-sm">
-                  <p className="text-2xl font-bold text-slate-900">{stat.value}</p>
-                  <p className="mt-1 text-sm text-slate-600">{stat.label}</p>
-                </div>
-              ))}
-            </div>
+            <form action="/search" method="get" className="mt-9 max-w-2xl rounded-2xl bg-white p-2.5 text-slate-900 shadow-2xl shadow-black/30">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
+                <label className="sm:col-span-2 lg:col-span-1">
+                  <span className="sr-only">Country, city or neighborhood</span>
+                  <input name="location" placeholder="City, country or neighborhood" autoComplete="off" className={fieldClass} />
+                </label>
+                <label>
+                  <span className="sr-only">Buy or rent</span>
+                  <select name="listingType" defaultValue="" className={fieldClass}>
+                    <option value="">Buy or rent</option>
+                    <option value="SALE">Buy</option>
+                    <option value="RENT">Rent</option>
+                    <option value="SHORT_TERM_RENT">Short stay</option>
+                    <option value="LEASE">Lease</option>
+                  </select>
+                </label>
+                <label>
+                  <span className="sr-only">Property type</span>
+                  <select name="type" defaultValue="" className={fieldClass}>
+                    <option value="">Any type</option>
+                    {quickTypes.map((type) => <option key={type}>{type}</option>)}
+                  </select>
+                </label>
+              </div>
+              <button type="submit" className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-ink px-6 py-3.5 font-semibold text-white transition hover:bg-[#12423a]">
+                <Search size={18} aria-hidden="true" /> Search homes
+              </button>
+            </form>
+            <p className="mt-4 max-w-2xl text-sm text-white/60">Prices follow the currency selected at the top of the page. Want more filters? <a href="#advanced-search" className="font-medium text-white underline underline-offset-4">Use advanced search</a>.</p>
           </div>
 
-          <div className="relative">
-            <div className="rounded-[32px] border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-200/80">
-              <Image
-                src="https://images.unsplash.com/photo-1560185007-cde436f6a4d0?auto=format&fit=crop&w=1200&q=80"
-                alt="Luxury home exterior"
-                width={1200}
-                height={900}
-                className="h-[500px] w-full rounded-[24px] object-cover"
-              />
+          <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+            <div aria-hidden="true" className="absolute -right-4 top-5 h-full w-full rounded-t-full border border-nova/60" />
+            <div className="relative aspect-[4/5] overflow-hidden rounded-t-full rounded-b-3xl bg-[#14403a]">
+              <Image src={heroProperty?.image ?? HERO_FALLBACK_IMAGE} alt={heroProperty ? heroProperty.title : 'A home listed on Nova Domus'} fill priority sizes="(min-width: 1024px) 40vw, 90vw" className="object-cover" />
             </div>
-            <div className="absolute -bottom-6 left-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Featured deal</p>
-              <div className="mt-2 flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-lg font-bold text-slate-900">Global listings</p>
-                  <p className="text-sm text-slate-600">One search, many markets</p>
+            {heroProperty && (
+              <Link href={`/properties/${heroProperty.slug}`} className="absolute -bottom-6 left-4 right-4 flex items-center justify-between gap-4 rounded-2xl bg-white p-4 text-slate-900 shadow-xl shadow-black/25 transition hover:-translate-y-0.5 sm:-left-8 sm:right-12">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{heroProperty.title}</p>
+                  <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-slate-500"><MapPin size={14} aria-hidden="true" />{[heroProperty.location.city, heroProperty.location.country].filter(Boolean).join(', ')}</p>
+                  <CurrencyPrice amount={heroProperty.price} currency={heroProperty.currency} preferredCurrency={preferredCurrency} className="mt-1.5 block text-lg font-bold text-ink" />
                 </div>
-                <div className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700">
-                  <Star size={12} fill="currentColor" /> 4.9
-                </div>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-nova text-ink"><ArrowRight size={18} aria-hidden="true" /></span>
+              </Link>
+            )}
+          </div>
+        </section>
+      </div>
+
+      <section aria-label="Why Nova Domus" className="border-b border-slate-200 bg-white">
+        <div className="mx-auto grid max-w-7xl gap-y-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
+          {trustPoints.map(({ icon: Icon, title, copy }) => (
+            <div key={title} className="flex gap-4 lg:px-6 lg:first:pl-0 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:border-slate-200">
+              <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-nova"><Icon size={19} aria-hidden="true" /></span>
+              <div>
+                <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">{copy}</p>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-12 lg:px-8">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-600">Search</p>
-            <h2 className="mt-2 text-3xl font-bold text-slate-900">Find the right home</h2>
-          </div>
-          <Link href="/search" className="hidden items-center gap-2 text-sm font-semibold text-slate-700 md:inline-flex">Advanced search <ArrowRight size={16} /></Link>
-        </div>
-        <SearchForm />
-      </section>
-
-      <NearbyProperties preferredCurrency={currentUser?.preferredCurrency ?? 'USD'} />
-
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-3xl font-bold text-slate-900">Featured properties</h2>
-          <Link href="/search" className="text-sm font-semibold text-emerald-700">View all</Link>
-        </div>
-        <div className="grid gap-6 lg:grid-cols-3">
-          {featured.map((property) => (
-            <PropertyCard key={property.id} property={property} preferredCurrency={currentUser?.preferredCurrency ?? 'USD'} preferredMeasurement={currentUser?.measurementUnit} />
           ))}
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-3xl font-bold text-slate-900">{t.recentlyAdded}</h2>
-          <Link href="/search" className="text-sm font-semibold text-emerald-700">Browse market</Link>
-        </div>
-        <div className="grid gap-6 lg:grid-cols-3">
-          {recent.map((property) => (
-            <PropertyCard key={property.id} property={property} preferredCurrency={currentUser?.preferredCurrency ?? 'USD'} preferredMeasurement={currentUser?.measurementUnit} />
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="mb-6 flex items-center justify-between"><div><p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Curated</p><h2 className="mt-2 text-3xl font-bold text-slate-900">{t.luxuryProperties}</h2></div><Link href="/search?sort=price_desc" className="text-sm font-semibold text-emerald-800">Explore luxury</Link></div>
-        <div className="grid gap-6 lg:grid-cols-3">{luxuryProperties.map((property) => <PropertyCard key={property.id} property={property} preferredCurrency={currentUser?.preferredCurrency ?? 'USD'} preferredMeasurement={currentUser?.measurementUnit} />)}</div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="mb-6 flex items-center justify-between"><h2 className="text-3xl font-bold text-slate-900">{t.forRent}</h2><Link href="/search?listingType=RENT" className="text-sm font-semibold text-emerald-800">Browse rentals</Link></div>
-        <div className="grid gap-6 lg:grid-cols-3">{rentals.map((property) => <PropertyCard key={property.id} property={property} preferredCurrency={currentUser?.preferredCurrency ?? 'USD'} preferredMeasurement={currentUser?.measurementUnit} />)}</div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="mb-6 flex items-center justify-between"><h2 className="text-3xl font-bold text-slate-900">{t.forSale}</h2><Link href="/search?listingType=SALE" className="text-sm font-semibold text-emerald-800">Browse homes for sale</Link></div>
-        <div className="grid gap-6 lg:grid-cols-3">{propertiesForSale.map((property) => <PropertyCard key={property.id} property={property} preferredCurrency={currentUser?.preferredCurrency ?? 'USD'} preferredMeasurement={currentUser?.measurementUnit} />)}</div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="mb-6">
-          <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">{t.popularCities}</p>
-          <h2 className="mt-2 text-3xl font-bold text-slate-900">Explore active property markets</h2>
-        </div>
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {popularLocations.map((place) => (
-            <Link key={`${place.countryCode}-${place.name}`} href={`/properties/${toSlug(place.country)}/${toSlug(place.region)}/${toSlug(place.state)}`} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              <Image src={place.image} alt={place.name} width={900} height={700} className="h-52 w-full object-cover" />
-              <div className="flex items-center justify-between p-4">
-                <div>
-                  <p className="text-lg font-semibold text-slate-900">{place.name}</p>
-                  <p className="text-sm text-slate-500">{place.state}</p>
-                </div>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">{place.listings} homes</span>
-              </div>
+      <Section title="Browse by what you need">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {browseBy.map(({ icon: Icon, title, copy, href }) => (
+            <Link key={title} href={href} className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-brand hover:shadow-md">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-paper text-brand"><Icon size={21} aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-ink">{title}</span>
+                <span className="block text-sm text-slate-500">{copy}</span>
+              </span>
+              <ArrowRight size={17} aria-hidden="true" className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand" />
             </Link>
           ))}
         </div>
-      </section>
+      </Section>
 
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="mb-6"><p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">{t.popularCountries}</p><h2 className="mt-2 text-3xl font-bold text-slate-900">Markets around the world</h2></div>
-        <div className="flex flex-wrap gap-3">{popularCountryRecords.map((country) => <Link key={country.countryCode ?? country.country} href={country.countryCode ? `/search?countryCode=${country.countryCode}` : `/search?location=${encodeURIComponent(country.country)}`} className="rounded-md border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 hover:border-emerald-700">{country.country}<span className="ml-2 text-slate-500">{country._count.properties}</span></Link>)}</div>
-      </section>
+      <NearbyProperties preferredCurrency={preferredCurrency} />
 
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="mb-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-600">Property categories</p>
-          <h2 className="mt-2 text-3xl font-bold text-slate-900">Choose the right fit</h2>
-        </div>
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {categories.map((category) => (
-            <div key={category.name} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className={`inline-flex rounded-2xl p-3 ${category.color}`}><Building2 size={20} /></div>
-              <p className="mt-5 text-xl font-semibold text-slate-900">{category.name}</p>
-              <p className="mt-1 text-sm text-slate-500">{category.count}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {featured.length > 0 && <Section title="Featured properties" href="/search" linkLabel="View all">{cards(featured)}</Section>}
+      {recent.length > 0 && <Section title={t.recentlyAdded} href="/search" linkLabel="Browse the market">{cards(recent)}</Section>}
+      {luxuryProperties.length > 0 && <Section title={t.luxuryProperties} href="/search?sort=price_desc" linkLabel="Explore luxury">{cards(luxuryProperties)}</Section>}
+      {rentals.length > 0 && <Section title={t.forRent} href="/search?listingType=RENT" linkLabel="Browse rentals">{cards(rentals)}</Section>}
+      {propertiesForSale.length > 0 && <Section title={t.forSale} href="/search?listingType=SALE" linkLabel="Browse homes for sale">{cards(propertiesForSale)}</Section>}
 
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="grid gap-6 rounded-[32px] bg-slate-900 p-8 text-white lg:grid-cols-[1fr_1fr]">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-400">For owners & agents</p>
-            <h2 className="mt-3 text-3xl font-bold">List your property with confidence</h2>
-            <p className="mt-3 max-w-lg text-slate-300">Reach qualified buyers, tenants, and investors while managing enquiries, viewings, and payments in one place.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/listings/new" className="rounded-full bg-emerald-500 px-5 py-3 font-semibold text-slate-950">Create listing</Link>
-              <Link href="/dashboard" className="rounded-full border border-slate-700 px-5 py-3 font-semibold text-white">Owner dashboard</Link>
-            </div>
-          </div>
-          <div className="grid gap-4">
-            {['Fast listing approval', 'Secure lead management', 'Built-in verification flow'].map((item) => (
-              <div key={item} className="flex items-center gap-3 rounded-2xl border border-slate-700 bg-slate-800 p-4 text-slate-100">
-                <CheckCircle2 className="text-emerald-400" size={18} />
-                <span>{item}</span>
-              </div>
+      {popularLocations.length > 0 && (
+        <Section title="Active markets">
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            {popularLocations.map((place) => (
+              <Link key={`${place.countryCode}-${place.name}`} href={`/properties/${toSlug(place.country)}/${toSlug(place.region)}/${toSlug(place.state)}`} className="group relative block aspect-[4/5] overflow-hidden rounded-t-full rounded-b-2xl bg-ink">
+                <Image src={place.image} alt="" fill sizes="(min-width: 1280px) 22vw, (min-width: 768px) 45vw, 90vw" className="object-cover transition duration-500 group-hover:scale-105" />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/90 via-ink/60 to-transparent p-5 pt-16 text-white">
+                  <p className="font-display text-xl font-semibold">{place.state}</p>
+                  <p className="text-sm text-white/80">{place.country}</p>
+                  <p className="mt-2 inline-block rounded-full bg-nova px-2.5 py-1 text-xs font-semibold text-ink">{place.listings} {place.listings === 1 ? 'home' : 'homes'}</p>
+                </div>
+              </Link>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-        <div className="mb-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-600">How it works</p>
-          <h2 className="mt-2 text-3xl font-bold text-slate-900">Simple, honest, and secure</h2>
-        </div>
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            { icon: MapPin, title: 'Search smarter', copy: 'Filter by city, price, size, amenities, and property type.' },
-            { icon: MessageSquareText, title: 'Connect quickly', copy: 'Reach out to agents or owners, request viewings, and enquire instantly.' },
-            { icon: TrendingUp, title: 'Close with confidence', copy: 'Track payments, viewings, and verification for a clear, professional experience.' },
-          ].map(({ icon: Icon, title, copy }) => (
-            <div key={title} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="mb-4 inline-flex rounded-2xl bg-emerald-100 p-3 text-emerald-700"><Icon size={20} /></div>
-              <h3 className="text-xl font-semibold text-slate-900">{title}</h3>
-              <p className="mt-2 text-slate-600">{copy}</p>
+          {popularCountryRecords.length > 0 && (
+            <div className="mt-8">
+              <h3 className="mb-3 font-display text-lg font-semibold text-ink">{t.popularCountries}</h3>
+              <div className="flex flex-wrap gap-2.5">
+                {popularCountryRecords.map((country) => (
+                  <Link key={country.countryCode ?? country.country} href={country.countryCode ? `/search?countryCode=${country.countryCode}` : `/search?location=${encodeURIComponent(country.country)}`} className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-brand hover:text-brand">
+                    {country.country}<span className="ml-2 font-normal text-slate-500">{country._count.properties}</span>
+                  </Link>
+                ))}
+              </div>
             </div>
-          ))}
+          )}
+        </Section>
+      )}
+
+      <section id="advanced-search" className="mx-auto max-w-7xl scroll-mt-6 px-4 py-10 lg:px-8">
+        <details className="group rounded-2xl border border-slate-200 bg-white p-5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+            <span className="font-display text-2xl font-bold tracking-tight text-ink">Advanced search</span>
+            <span className="text-sm font-semibold text-brand group-open:hidden">Show all filters</span>
+            <span className="hidden text-sm font-semibold text-brand group-open:inline">Hide filters</span>
+          </summary>
+          <div className="mt-5"><SearchForm /></div>
+        </details>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
+        <div className="relative overflow-hidden rounded-[32px] bg-ink p-8 text-white sm:p-12">
+          <div aria-hidden="true" className="absolute -right-10 -top-10 h-72 w-60 rounded-t-full border border-nova/40" />
+          <div className="relative grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+            <div>
+              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Have a property to list?</h2>
+              <p className="mt-3 max-w-lg text-white/75">Reach buyers, tenants and investors in other countries. Manage enquiries, viewings and payments from one dashboard.</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href="/listings/new" className="rounded-full bg-nova px-5 py-3 font-semibold text-ink transition hover:brightness-95">Create a listing</Link>
+                <Link href="/dashboard" className="rounded-full border border-white/25 px-5 py-3 font-semibold text-white transition hover:bg-white/10">Open your dashboard</Link>
+              </div>
+            </div>
+            <ul className="grid gap-3">
+              {['Listings are reviewed before they go live', 'Enquiries and viewings land in one inbox', 'Verification badges build trust with buyers'].map((item) => (
+                <li key={item} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-white/90">
+                  <CheckCircle2 className="shrink-0 text-nova" size={18} aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
-      <footer className="mt-10 border-t border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 md:grid-cols-4 lg:px-8">
+      <Section title="How it works">
+        <ol className="grid gap-5 md:grid-cols-3">
+          {steps.map((step, index) => (
+            <li key={step.title} className="rounded-2xl border border-slate-200 bg-white p-6">
+              <span className="font-display flex h-9 w-9 items-center justify-center rounded-full bg-ink text-sm font-bold text-nova">{index + 1}</span>
+              <h3 className="mt-4 font-display text-xl font-semibold text-ink">{step.title}</h3>
+              <p className="mt-2 text-slate-600">{step.copy}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <footer className="on-ink mt-10 bg-ink text-white/75">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
           <div>
-            <p className="text-xl font-bold text-slate-900">Homes Worldwide</p>
-            <p className="mt-3 text-sm text-slate-600">A global place to discover homes, connect with local professionals, and explore new markets.</p>
+            <Logo onDark />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed">Discover homes, connect with local professionals and explore new markets, in your own currency.</p>
           </div>
           <div>
-            <p className="font-semibold text-slate-900">Explore</p>
-            <ul className="mt-3 space-y-2 text-sm text-slate-600">
-              <li>Rent</li>
-              <li>Buy</li>
-              <li>Commercial</li>
-              <li>Agents</li>
+            <p className="font-display font-semibold text-white">Find a home</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li><Link href="/search?listingType=SALE" className="hover:text-white">Buy</Link></li>
+              <li><Link href="/search?listingType=RENT" className="hover:text-white">Rent</Link></li>
+              <li><Link href="/search?type=Land" className="hover:text-white">Land</Link></li>
+              <li><Link href="/search?type=Commercial%20property" className="hover:text-white">Commercial</Link></li>
             </ul>
           </div>
           <div>
-            <p className="font-semibold text-slate-900">Company</p>
-            <ul className="mt-3 space-y-2 text-sm text-slate-600">
-              <li>About us</li>
-              <li>FAQs</li>
-              <li>Privacy</li>
-              <li>Contact</li>
+            <p className="font-display font-semibold text-white">Your account</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li><Link href="/listings/new" className="hover:text-white">List a property</Link></li>
+              <li><Link href="/dashboard" className="hover:text-white">Dashboard</Link></li>
+              <li><Link href="/messages" className="hover:text-white">Messages</Link></li>
+              <li><Link href="/report" className="hover:text-white">Report a problem</Link></li>
             </ul>
           </div>
           <div>
-            <p className="font-semibold text-slate-900">Countries</p>
-            <ul className="mt-3 space-y-2 text-sm text-slate-600">
-              {popularCountryRecords.slice(0, 4).map((country) => <li key={country.countryCode}>{country.country}</li>)}
+            <p className="font-display font-semibold text-white">Countries</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {popularCountryRecords.slice(0, 4).map((country) => (
+                <li key={country.countryCode ?? country.country}>
+                  <Link href={country.countryCode ? `/search?countryCode=${country.countryCode}` : `/search?location=${encodeURIComponent(country.country)}`} className="hover:text-white">{country.country}</Link>
+                </li>
+              ))}
             </ul>
           </div>
+        </div>
+        <div className="border-t border-white/10">
+          <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-white/50 lg:px-8">© {new Date().getFullYear()} Nova Domus. All rights reserved.</p>
         </div>
       </footer>
     </main>

@@ -39,9 +39,9 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
     body: JSON.stringify({
       from,
       to: [email],
-      subject: 'Reset your Homes Worldwide password',
+      subject: 'Reset your Nova Domus password',
       text: `Use this link to reset your password: ${resetUrl}\n\nThis link expires in one hour and can only be used once.`,
-      html: `<p>Use the link below to reset your Homes Worldwide password.</p><p><a href="${resetUrl}">Reset your password</a></p><p>This link expires in one hour and can only be used once.</p>`,
+      html: `<p>Use the link below to reset your Nova Domus password.</p><p><a href="${resetUrl}">Reset your password</a></p><p>This link expires in one hour and can only be used once.</p>`,
     }),
     cache: 'no-store',
   });

@@ -1,7 +1,7 @@
 const en = {
-  brand: 'Homes Worldwide',
-  heroTitle: 'Find Your Next Home, Anywhere in the World.',
-  heroDescription: 'Explore homes, investment properties, and rentals across the world.',
+  brand: 'Nova Domus',
+  heroTitle: 'Find a home anywhere. See the price in yours.',
+  heroDescription: 'Browse homes, rentals and land across countries, from verified owners and agents.',
   search: 'Search properties',
   featuredProperties: 'Featured properties',
   nearYou: 'Properties near you',

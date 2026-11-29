@@ -1,4 +1,4 @@
-# Homes Worldwide
+# Nova Domus
 
 Global real-estate marketplace built with Next.js, TypeScript, Tailwind CSS, Prisma, and PostgreSQL.
 

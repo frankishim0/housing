@@ -8,6 +8,7 @@ import { Realtime } from 'ably';
 import { ArrowLeft, Bell, Check, Clock3, FileText, ImagePlus, MessageSquareText, Reply, Search, Send, Trash2, X } from 'lucide-react';
 import { CurrencyPrice } from '@/components/currency-price';
 import { PropertyLiveExperience } from '@/components/property-live-experience';
+import { LogoMark } from '@/components/brand-logo';
 
 type UserSummary = {
   id: string;
@@ -365,9 +366,9 @@ export function MessagingInbox({ currentUserId, timeZone, preferredCurrency = 'U
     <main className="mx-auto flex min-h-screen max-w-[1600px] flex-col bg-slate-50 px-3 py-4 text-slate-900 sm:px-6 lg:px-8">
       <header className="mb-4 flex items-center justify-between border-b border-slate-200 pb-4">
         <div className="flex items-center gap-3">
-          <Link href="/" className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-lg font-bold text-white" aria-label="Homes Worldwide home">H</Link>
+          <Link href="/" aria-label="Nova Domus home"><LogoMark size={40} /></Link>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Homes Worldwide</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Nova Domus</p>
             <h1 className="text-xl font-bold">Messages{grandUnread > 0 && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">{grandUnread}</span>}</h1>
           </div>
         </div>

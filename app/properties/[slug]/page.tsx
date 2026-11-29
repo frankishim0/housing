@@ -25,14 +25,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     where: { OR: [{ slug }, { id: slug }] },
     select: { title: true, description: true, slug: true, status: true, ownerId: true, agentId: true, media: { where: { type: 'IMAGE' }, orderBy: [{ isCover: 'desc' }, { order: 'asc' }, { id: 'asc' }], take: 1, select: { url: true } } },
   });
-  if (!property) return { title: 'Property not found | Homes Worldwide' };
+  if (!property) return { title: 'Property not found | Nova Domus' };
   if (!isPubliclyVisibleStatus(property.status)) {
     const user = await getSessionUser();
-    if (!canViewNonPublicProperty(user, property)) return { title: 'Property not found | Homes Worldwide' };
+    if (!canViewNonPublicProperty(user, property)) return { title: 'Property not found | Nova Domus' };
   }
   const url = process.env.APP_URL ? `${process.env.APP_URL.replace(/\/$/, '')}/properties/${property.slug}` : undefined;
   return {
-    title: `${property.title} | Homes Worldwide`,
+    title: `${property.title} | Nova Domus`,
     description: property.description.slice(0, 160),
     alternates: url ? { canonical: url } : undefined,
     openGraph: { title: property.title, description: property.description.slice(0, 200), ...(url ? { url } : {}), type: 'website', images: property.media.map((item) => item.url) },

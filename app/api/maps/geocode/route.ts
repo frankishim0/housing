@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
   try {
     response = await fetch(url, {
       headers: {
-        'User-Agent': `HomesWorldwide/1.0 (${process.env.APP_URL ?? 'http://localhost'})`,
+        'User-Agent': `NovaDomus/1.0 (${process.env.APP_URL ?? 'http://localhost'})`,
         'Accept-Language': 'en',
       },
       next: { revalidate: 3600 },

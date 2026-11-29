@@ -25,12 +25,12 @@ async function resolveLocation(params: Promise<{ slug: string; location: string[
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; location: string[] }> }): Promise<Metadata> {
   const location = await resolveLocation(params);
-  if (!location) return { title: 'Location not found | Homes Worldwide' };
+  if (!location) return { title: 'Location not found | Nova Domus' };
   const name = [location.city, location.region, location.country.name].filter(Boolean).join(', ');
   const locationPath = [location.region, location.city].filter((part): part is string => Boolean(part)).map(toSlug).join('/');
   const canonical = process.env.APP_URL ? `${process.env.APP_URL.replace(/\/$/, '')}/properties/${toSlug(location.country.name)}/${locationPath}` : undefined;
   return {
-    title: `Properties in ${name} | Homes Worldwide`,
+    title: `Properties in ${name} | Nova Domus`,
     description: `Explore properties for sale and rent in ${name}. Compare homes, prices, property types, and local listings.`,
     alternates: canonical ? { canonical } : undefined,
     openGraph: { title: `Properties in ${name}`, description: `Discover real estate listings in ${name}.`, ...(canonical ? { url: canonical } : {}), type: 'website' },

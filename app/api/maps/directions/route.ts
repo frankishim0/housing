@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
   let response: Response;
   try {
     response = await fetch(url, {
-      headers: mapboxSelected ? undefined : { 'User-Agent': `HomesWorldwide/1.0 (${process.env.APP_URL ?? 'http://localhost'})` },
+      headers: mapboxSelected ? undefined : { 'User-Agent': `NovaDomus/1.0 (${process.env.APP_URL ?? 'http://localhost'})` },
       cache: 'no-store',
     });
   } catch (error) {
