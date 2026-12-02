@@ -53,8 +53,20 @@ export async function attachPropertyMedia(deps: AttachMediaDeps, propertyId: str
     return { status: 400, body: { error: 'This file type is not allowed here.' } };
   }
   const deliveryType = propertyMediaDeliveryType(file.mediaType);
-  if (!ticket || ticket.deliveryType !== deliveryType || parsed.data.size > file.maxBytes || ticket.publicId !== parsed.data.publicId || ticket.mimeType !== parsed.data.mimeType || ticket.resourceType !== parsed.data.resourceType) {
-    return { status: 400, body: { error: 'The upload authorization is invalid or expired.' } };
+  const reasons: string[] = [];
+  if (!ticket) reasons.push('ticket');
+  else {
+    if (ticket.deliveryType !== deliveryType) reasons.push('delivery type');
+    if (parsed.data.size > file.maxBytes) reasons.push('file size');
+    // Cloudinary accounts in fixed-folder mode prepend the upload folder to the id, so also accept
+    // `<folder>/<issued id>`. The random part and the property folder must still match exactly.
+    const issuedFolder = ticket.publicId.slice(0, ticket.publicId.lastIndexOf('/'));
+    if (parsed.data.publicId !== ticket.publicId && parsed.data.publicId !== `${issuedFolder}/${ticket.publicId}`) reasons.push('public id');
+    if (ticket.mimeType !== parsed.data.mimeType) reasons.push('file type');
+    if (ticket.resourceType !== parsed.data.resourceType) reasons.push('resource type');
+  }
+  if (reasons.length) {
+    return { status: 400, body: { error: `The upload authorization is invalid or expired (${reasons.join(', ')}).` } };
   }
   if (!await deps.verifyUpload({ ...parsed.data, deliveryType })) {
     return { status: 400, body: { error: 'The uploaded file could not be verified against the configured media account.' } };

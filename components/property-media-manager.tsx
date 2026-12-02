@@ -21,8 +21,8 @@ export function PropertyMediaManager({ propertyId, media, canUpload = false }: {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ purpose: { kind: 'property', propertyId, mediaScope: 'visual' }, fileName: file.name, mimeType: file.type, size: file.size }),
     });
-    const signed = await signResponse.json();
-    if (!signResponse.ok) throw new Error(typeof signed.error === 'string' ? signed.error : 'Could not authorize the upload.');
+    const signed = await signResponse.json().catch(() => ({}));
+    if (!signResponse.ok || !signed.data) throw new Error(typeof signed.error === 'string' ? signed.error : `Could not authorize the upload (server error ${signResponse.status}). Check the connection and try again.`);
     const form = new FormData();
     form.set('file', file);
     form.set('api_key', signed.data.apiKey);
@@ -32,15 +32,15 @@ export function PropertyMediaManager({ propertyId, media, canUpload = false }: {
     form.set('overwrite', 'false');
     form.set('signature', signed.data.signature);
     const uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${signed.data.cloudName}/${signed.data.resourceType}/upload`, { method: 'POST', body: form });
-    const uploaded = await uploadResponse.json();
-    if (!uploadResponse.ok || !uploaded.secure_url) throw new Error('The media upload failed.');
+    const uploaded = await uploadResponse.json().catch(() => ({}));
+    if (!uploadResponse.ok || !uploaded.secure_url) throw new Error(`Cloudinary rejected the upload${uploaded?.error?.message ? `: ${uploaded.error.message}` : ` (error ${uploadResponse.status})`}.`);
     const attach = await fetch(`/api/properties/${propertyId}/media`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ticket: signed.data.ticket, fileName: file.name, mimeType: file.type, size: file.size, secureUrl: uploaded.secure_url, publicId: uploaded.public_id, resourceType: signed.data.resourceType, mediaScope: 'visual' }),
     });
-    const attached = await attach.json();
-    if (!attach.ok) throw new Error(typeof attached.error === 'string' ? attached.error : 'Could not attach the uploaded file.');
+    const attached = await attach.json().catch(() => ({}));
+    if (!attach.ok) throw new Error(typeof attached.error === 'string' ? attached.error : `Could not attach the uploaded file (server error ${attach.status}).`);
   }
 
   async function handleFiles(event: React.ChangeEvent<HTMLInputElement>) {

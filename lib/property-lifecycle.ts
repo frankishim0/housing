@@ -66,6 +66,10 @@ export const MATERIAL_VERIFICATION_FIELDS = [
   'sizeUnit',
   'location',
   'amenities',
+  'landUse',
+  'landTitleType',
+  'hasSurveyPlan',
+  'leaseTermYears',
 ] as const;
 
 export function shouldInvalidateVerification(changedFields: readonly string[], wasVerified: boolean) {

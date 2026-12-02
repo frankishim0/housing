@@ -6,6 +6,7 @@ import { CountrySelect } from '@/components/country-select';
 import { CurrencySelect } from '@/components/currency-select';
 import { PropertyLocationPicker } from '@/components/property-location-picker';
 import { getCountryCurrency } from '@/lib/international';
+import { LAND_TITLE_LABELS, LAND_TITLE_TYPES, LAND_USE_LABELS, LAND_USES, ROAD_ACCESS, ROAD_ACCESS_LABELS, isLandType } from '@/lib/land';
 
 const PROPERTY_TYPES = ['Apartment', 'House', 'Villa', 'Duplex', 'Condo', 'Townhouse', 'Studio', 'Penthouse', 'Land', 'Office', 'Shop/Retail', 'Warehouse', 'Commercial property', 'Industrial property', 'Other'];
 
@@ -37,10 +38,16 @@ export type ListingFormInitial = {
   hasPool: boolean;
   hasSecurity: boolean;
   luxury: boolean;
+  landUse?: string | null;
+  landTitleType?: string | null;
+  roadAccess?: string | null;
+  hasSurveyPlan?: boolean | null;
+  isFenced?: boolean | null;
+  leaseTermYears?: number | null;
   media: { id: string; url: string; type: string; fileName: string | null; isCover: boolean }[];
 };
 
-export function ListingForm({ initial }: { initial?: ListingFormInitial }) {
+export function ListingForm({ initial, defaultType, defaultListingType }: { initial?: ListingFormInitial; defaultType?: string; defaultListingType?: string }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState('');
@@ -49,6 +56,9 @@ export function ListingForm({ initial }: { initial?: ListingFormInitial }) {
   const [countryCode, setCountryCode] = useState(initial?.countryCode ?? '');
   const [currencyCode, setCurrencyCode] = useState(initial?.currencyCode ?? 'USD');
   const editing = Boolean(initial);
+  const [type, setType] = useState(initial?.type ?? defaultType ?? 'Apartment');
+  const [listingType, setListingType] = useState(initial?.listingType ?? defaultListingType ?? 'RENT');
+  const isLand = isLandType(type);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,6 +68,7 @@ export function ListingForm({ initial }: { initial?: ListingFormInitial }) {
     const form = new FormData(event.currentTarget);
     const value = (name: string) => String(form.get(name) ?? '').trim();
     const optionalNumber = (name: string) => value(name) === '' ? null : Number(value(name));
+    const triState = (name: string) => value(name) === '' ? null : value(name) === 'true';
     const amenities = value('amenities').split(',').map((item) => item.trim()).filter(Boolean);
     const common = {
       title: value('title'),
@@ -75,6 +86,12 @@ export function ListingForm({ initial }: { initial?: ListingFormInitial }) {
       hasPool: form.has('hasPool'),
       hasSecurity: form.has('hasSecurity'),
       luxury: form.has('luxury'),
+      landUse: isLand ? value('landUse') || null : null,
+      landTitleType: isLand ? value('landTitleType') || null : null,
+      roadAccess: isLand ? value('roadAccess') || null : null,
+      hasSurveyPlan: isLand ? triState('hasSurveyPlan') : null,
+      isFenced: isLand ? triState('isFenced') : null,
+      leaseTermYears: isLand ? optionalNumber('leaseTermYears') : null,
       amenities,
     };
     const payload = editing
@@ -171,11 +188,11 @@ export function ListingForm({ initial }: { initial?: ListingFormInitial }) {
   }
 
   return (
-    <form ref={formRef} onSubmit={submit} className="space-y-8 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm lg:p-8">
+    <form ref={formRef} onSubmit={submit} onChange={(event) => { const target = event.target as unknown as HTMLSelectElement; if (target.name === 'type') setType(target.value); if (target.name === 'listingType') setListingType(target.value); }} className="space-y-8 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm lg:p-8">
       <section className="grid gap-5 md:grid-cols-2">
         <label className="block text-sm font-medium text-slate-700 md:col-span-2"><span className="mb-2 block">Property title</span><input name="title" required defaultValue={initial?.title} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
-        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Property type</span><select name="type" defaultValue={initial?.type ?? 'Apartment'} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">{initial?.type && !PROPERTY_TYPES.includes(initial.type) && <option value={initial.type}>{initial.type}</option>}{PROPERTY_TYPES.map((type) => <option key={type}>{type}</option>)}</select></label>
-        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Listing type</span><select name="listingType" defaultValue={initial?.listingType ?? 'RENT'} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="RENT">For rent</option><option value="SALE">For sale</option><option value="SHORT_TERM_RENT">Short-term rental</option><option value="LONG_TERM_RENT">Long-term rental</option><option value="LEASE">Lease</option></select></label>
+        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Property type</span><select name="type" defaultValue={initial?.type ?? defaultType ?? 'Apartment'} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">{initial?.type && !PROPERTY_TYPES.includes(initial.type) && <option value={initial.type}>{initial.type}</option>}{PROPERTY_TYPES.map((type) => <option key={type}>{type}</option>)}</select></label>
+        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Listing type</span><select name="listingType" defaultValue={initial?.listingType ?? defaultListingType ?? 'RENT'} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="RENT">For rent</option><option value="SALE">For sale</option><option value="SHORT_TERM_RENT">Short-term rental</option><option value="LONG_TERM_RENT">Long-term rental</option><option value="LEASE">Lease</option></select></label>
         <label className="block text-sm font-medium text-slate-700 md:col-span-2"><span className="mb-2 block">Description</span><textarea name="description" required defaultValue={initial?.description} className="min-h-28 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
       </section>
 
@@ -212,20 +229,52 @@ export function ListingForm({ initial }: { initial?: ListingFormInitial }) {
       </section>
 
       <section className="grid gap-5 md:grid-cols-4">
-        <div className="text-sm font-medium text-slate-700"><span className="mb-2 block">Original listing currency</span>{editing ? <p className="rounded-2xl border border-slate-200 bg-slate-100 px-4 py-3">{initial?.currencyCode} Â· fixed for this listing</p> : <CurrencySelect name="currencyCode" value={currencyCode} onChange={setCurrencyCode} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" />}<span className="mt-1 block text-xs text-slate-500">Saved as the property&apos;s original currency; converted prices are display-only.</span></div>
+        <div className="text-sm font-medium text-slate-700"><span className="mb-2 block">Original listing currency</span>{editing ? <p className="rounded-2xl border border-slate-200 bg-slate-100 px-4 py-3">{initial?.currencyCode} · fixed for this listing</p> : <CurrencySelect name="currencyCode" value={currencyCode} onChange={setCurrencyCode} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" />}<span className="mt-1 block text-xs text-slate-500">Saved as the property&apos;s original currency; converted prices are display-only.</span></div>
         <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Price</span><input name="price" type="number" min="0" step="any" required defaultValue={initial?.price} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
-        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Bedrooms</span><input name="bedrooms" type="number" min="0" required defaultValue={initial?.bedrooms} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
-        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Bathrooms</span><input name="bathrooms" type="number" min="0" required defaultValue={initial?.bathrooms} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
-        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Property size</span><input name="size" type="number" min="1" step="any" required defaultValue={initial?.size} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
-        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Size unit</span><select name="sizeUnit" defaultValue={initial?.sizeUnit ?? 'SQUARE_METERS'} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="SQUARE_METERS">Square meters (mÂ²)</option><option value="SQUARE_FEET">Square feet (ftÂ²)</option><option value="ACRES">Acres</option><option value="HECTARES">Hectares</option></select></label>
-        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Year built</span><input name="yearBuilt" type="number" min="1000" max={new Date().getFullYear()} defaultValue={initial?.yearBuilt ?? ''} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
-        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Parking spaces</span><input name="parkingSpaces" type="number" min="0" defaultValue={initial?.parkingSpaces ?? ''} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
-        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Furnishing</span><select name="furnished" defaultValue={initial?.furnished === null || initial?.furnished === undefined ? '' : String(initial.furnished)} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="">Not specified</option><option value="true">Furnished</option><option value="false">Unfurnished</option></select></label>
-        <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="hasPool" value="true" defaultChecked={initial?.hasPool} className="h-4 w-4 accent-emerald-700" /> Pool</label>
-        <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="hasSecurity" value="true" defaultChecked={initial?.hasSecurity} className="h-4 w-4 accent-emerald-700" /> Security</label>
-        <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="luxury" value="true" defaultChecked={initial?.luxury} className="h-4 w-4 accent-emerald-700" /> Luxury property</label>
+        {!isLand && (<label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Bedrooms</span><input name="bedrooms" type="number" min="0" required defaultValue={initial?.bedrooms} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>)}
+        {!isLand && (<label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Bathrooms</span><input name="bathrooms" type="number" min="0" required defaultValue={initial?.bathrooms} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>)}
+        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">{isLand ? 'Plot size' : 'Property size'}</span><input name="size" type="number" min="1" step="any" required defaultValue={initial?.size} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
+        <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Size unit</span><select name="sizeUnit" defaultValue={initial?.sizeUnit ?? 'SQUARE_METERS'} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="SQUARE_METERS">Square meters (m²)</option><option value="SQUARE_FEET">Square feet (ft²)</option><option value="ACRES">Acres</option><option value="HECTARES">Hectares</option></select></label>
+        {!isLand && (<label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Year built</span><input name="yearBuilt" type="number" min="1000" max={new Date().getFullYear()} defaultValue={initial?.yearBuilt ?? ''} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>)}
+        {!isLand && (<label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Parking spaces</span><input name="parkingSpaces" type="number" min="0" defaultValue={initial?.parkingSpaces ?? ''} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>)}
+        {!isLand && (<label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Furnishing</span><select name="furnished" defaultValue={initial?.furnished === null || initial?.furnished === undefined ? '' : String(initial.furnished)} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="">Not specified</option><option value="true">Furnished</option><option value="false">Unfurnished</option></select></label>)}
+        {!isLand && (<label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="hasPool" value="true" defaultChecked={initial?.hasPool} className="h-4 w-4 accent-emerald-700" /> Pool</label>)}
+        {!isLand && (<label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="hasSecurity" value="true" defaultChecked={initial?.hasSecurity} className="h-4 w-4 accent-emerald-700" /> Security</label>)}
+        {!isLand && (<label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="luxury" value="true" defaultChecked={initial?.luxury} className="h-4 w-4 accent-emerald-700" /> Luxury property</label>)}
         <label className="block text-sm font-medium text-slate-700 md:col-span-4"><span className="mb-2 block">Amenities (comma separated)</span><input name="amenities" defaultValue={initial?.amenities.join(', ')} placeholder="Security, Generator, Parking" className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" /></label>
       </section>
+
+      {isLand && (
+        <section className="space-y-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Land details</h2>
+            <p className="mt-1 text-sm text-slate-600">Buyers decide on land by its documents, so be exact. These details are shown on your listing.</p>
+          </div>
+          <div className="grid gap-5 md:grid-cols-3">
+            <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Land use</span>
+              <select name="landUse" required defaultValue={initial?.landUse ?? ''} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="" disabled>Select land use</option>{LAND_USES.map((value) => <option key={value} value={value}>{LAND_USE_LABELS[value]}</option>)}</select>
+            </label>
+            <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Title document</span>
+              <select name="landTitleType" required defaultValue={initial?.landTitleType ?? ''} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="" disabled>Select title type</option>{LAND_TITLE_TYPES.map((value) => <option key={value} value={value}>{LAND_TITLE_LABELS[value]}</option>)}</select>
+            </label>
+            <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Road access</span>
+              <select name="roadAccess" defaultValue={initial?.roadAccess ?? ''} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="">Not stated</option>{ROAD_ACCESS.map((value) => <option key={value} value={value}>{ROAD_ACCESS_LABELS[value]}</option>)}</select>
+            </label>
+            <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Survey plan</span>
+              <select name="hasSurveyPlan" defaultValue={initial?.hasSurveyPlan === null || initial?.hasSurveyPlan === undefined ? '' : String(initial.hasSurveyPlan)} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="">Not stated</option><option value="true">Yes, there is a survey plan</option><option value="false">No survey plan yet</option></select>
+            </label>
+            <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Fenced</span>
+              <select name="isFenced" defaultValue={initial?.isFenced === null || initial?.isFenced === undefined ? '' : String(initial.isFenced)} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><option value="">Not stated</option><option value="true">Yes, fenced</option><option value="false">Not fenced</option></select>
+            </label>
+            {(listingType === 'LEASE' || listingType === 'LONG_TERM_RENT') && (
+              <label className="block text-sm font-medium text-slate-700"><span className="mb-2 block">Lease term (years)</span>
+                <input name="leaseTermYears" type="number" min="1" max="999" step="1" required={listingType === 'LEASE'} defaultValue={initial?.leaseTermYears ?? ''} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" />
+              </label>
+            )}
+          </div>
+          <p className="text-xs text-slate-500">Upload your title document and survey plan with the listing files. Documents are kept private and are not shown on the listing. Our team can review them and add a &ldquo;Title verified&rdquo; badge.</p>
+        </section>
+      )}
 
       {editing ? null : (
         <section className="space-y-2">
@@ -237,7 +286,7 @@ export function ListingForm({ initial }: { initial?: ListingFormInitial }) {
 
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {success && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</p>}
-      <div className="flex flex-wrap justify-end gap-3"><button disabled={pending} type="submit" className="rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white disabled:opacity-60">{pending ? 'Savingâ€¦' : editing ? 'Save changes' : 'Create listing'}</button></div>
+      <div className="flex flex-wrap justify-end gap-3"><button disabled={pending} type="submit" className="rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white disabled:opacity-60">{pending ? 'Saving…' : editing ? 'Save changes' : 'Create listing'}</button></div>
     </form>
   );
 }

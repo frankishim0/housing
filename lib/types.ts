@@ -45,6 +45,14 @@ export interface Property {
   hasPool: boolean;
   hasSecurity: boolean;
   luxury: boolean;
+  landUse?: string | null;
+  landTitleType?: string | null;
+  roadAccess?: string | null;
+  hasSurveyPlan?: boolean | null;
+  isFenced?: boolean | null;
+  leaseTermYears?: number | null;
+  titleVerified?: boolean;
+  titleVerifiedAt?: string | null;
   yearBuilt: number | null;
   status: 'Available' | 'Occupied' | 'Negotiation' | 'Sold' | 'Rented';
   verified: boolean;

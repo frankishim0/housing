@@ -65,6 +65,12 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
     hasPool: property.hasPool,
     hasSecurity: property.hasSecurity,
     luxury: property.luxury,
+    landUse: property.landUse,
+    landTitleType: property.landTitleType,
+    roadAccess: property.roadAccess,
+    hasSurveyPlan: property.hasSurveyPlan,
+    isFenced: property.isFenced,
+    leaseTermYears: property.leaseTermYears,
     media: property.media.map(({ id, url, type, fileName, isCover }) => ({
       id,
       url: type === 'DOCUMENT' ? '' : url,

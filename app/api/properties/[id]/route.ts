@@ -10,6 +10,7 @@ import { canEditListing } from '@/lib/listing-edit';
 import { excludePrivateDocumentUrls } from '@/lib/property-media-security';
 import { getDeletionBlockers } from '@/lib/listing-archive';
 import { destroyCloudinaryAsset } from '@/lib/cloudinary';
+import { isLandType } from '@/lib/land';
 
 function serialized<T extends { price: Prisma.Decimal | unknown; size: Prisma.Decimal | unknown }>(property: T) {
   return { ...property, price: Number(property.price), size: Number(property.size) };
@@ -74,8 +75,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 
   const data: Prisma.PropertyUpdateInput = {};
-  for (const field of ['title', 'description', 'bedrooms', 'bathrooms', 'size', 'parkingSpaces', 'yearBuilt', 'listingType', 'sizeUnit', 'furnished', 'hasPool', 'hasSecurity', 'luxury', 'price'] as const) {
+  for (const field of ['title', 'description', 'bedrooms', 'bathrooms', 'size', 'parkingSpaces', 'yearBuilt', 'listingType', 'sizeUnit', 'furnished', 'hasPool', 'hasSecurity', 'luxury', 'price', 'landUse', 'landTitleType', 'roadAccess', 'hasSurveyPlan', 'isFenced', 'leaseTermYears'] as const) {
     if (fields[field] !== undefined) data[field] = fields[field] as never;
+  }
+  if (fields.type !== undefined && !isLandType(fields.type) && isLandType(property.type)) {
+    // Changing a listing away from Land clears the land details and the title badge.
+    Object.assign(data, { landUse: null, landTitleType: null, roadAccess: null, hasSurveyPlan: null, isFenced: null, leaseTermYears: null, titleVerified: false, titleVerifiedAt: null });
+  } else if (
+    (fields.landTitleType !== undefined && fields.landTitleType !== property.landTitleType)
+    || (fields.hasSurveyPlan !== undefined && fields.hasSurveyPlan !== property.hasSurveyPlan)
+  ) {
+    // A reviewer confirmed specific documents; changing them withdraws that confirmation.
+    data.titleVerified = false;
+    data.titleVerifiedAt = null;
   }
   if (fields.type !== undefined) {
     const name = fields.type;
@@ -129,7 +141,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       data,
       include: { location: true, media: true, amenities: true },
     });
+  }, { maxWait: 15000, timeout: 30000 }).catch((error: unknown) => {
+    console.error('Update listing failed', error);
+    return null;
   });
+  if (!updated) return NextResponse.json({ error: 'Could not save the changes. Check your connection and try again.' }, { status: 503 });
   await notifySavedPropertyUsers(property.id, `A property you saved has updated details or availability: ${updated.title}.`, user.id);
   return NextResponse.json({ data: serialized(updated) });
 }

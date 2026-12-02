@@ -1,13 +1,16 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Bath, BedDouble, MapPin, ShieldCheck } from 'lucide-react';
+import { Bath, BedDouble, FileCheck2, MapPin, ShieldCheck } from 'lucide-react';
 import type { Property } from '@/lib/types';
 import { convertMeasurement, formatMeasurement } from '@/lib/international';
 import { FavoriteButton } from '@/components/favorite-button';
 import { CurrencyPrice } from '@/components/currency-price';
+import { isLandType, landTitleLabel, landUseLabel } from '@/lib/land';
 
 export function PropertyCard({ property, preferredCurrency = 'USD', preferredMeasurement }: { property: Property; preferredCurrency?: string; preferredMeasurement?: Property['sizeUnit'] }) {
   const displayUnit = preferredMeasurement ?? property.sizeUnit;
+  const isLand = isLandType(property.type);
+  const sizeText = formatMeasurement(convertMeasurement(property.size, property.sizeUnit, displayUnit), displayUnit);
   return (
     <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
       <div className="relative">
@@ -20,6 +23,9 @@ export function PropertyCard({ property, preferredCurrency = 'USD', preferredMea
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
               <ShieldCheck size={12} /> Verified listing
             </span>
+          )}
+          {isLand && property.titleVerified && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white"><FileCheck2 size={12} /> Title verified</span>
           )}
           {property.owner.verified && <span className="rounded-full bg-sky-700 px-2.5 py-1 text-xs font-semibold text-white">Verified identity</span>}
           {property.owner.professionalVerified && <span className="rounded-full bg-indigo-700 px-2.5 py-1 text-xs font-semibold text-white">Verified professional</span>}
@@ -50,11 +56,20 @@ export function PropertyCard({ property, preferredCurrency = 'USD', preferredMea
           </Link>
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-sm text-slate-600">
-          <span className="inline-flex items-center gap-1"><BedDouble size={15} /> {property.bedrooms} beds</span>
-          <span className="inline-flex items-center gap-1"><Bath size={15} /> {property.bathrooms} baths</span>
-          <span>{formatMeasurement(convertMeasurement(property.size, property.sizeUnit, displayUnit), displayUnit)}</span>
-        </div>
+        {isLand ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200 pt-4 text-sm text-slate-600">
+            <span className="font-semibold text-slate-900">{sizeText}</span>
+            {property.landUse && <span>{landUseLabel(property.landUse)}</span>}
+            {property.landTitleType && <span>{landTitleLabel(property.landTitleType)}</span>}
+            {property.leaseTermYears ? <span>{property.leaseTermYears}-year lease</span> : null}
+          </div>
+        ) : (
+          <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-sm text-slate-600">
+            <span className="inline-flex items-center gap-1"><BedDouble size={15} /> {property.bedrooms} beds</span>
+            <span className="inline-flex items-center gap-1"><Bath size={15} /> {property.bathrooms} baths</span>
+            <span>{sizeText}</span>
+          </div>
+        )}
       </div>
     </article>
   );

@@ -31,7 +31,7 @@ const browseBy = [
   { icon: Home, title: 'Homes for sale', copy: 'Apartments, houses and villas', href: '/search?listingType=SALE' },
   { icon: Building2, title: 'Rentals', copy: 'Long-term homes to rent', href: '/search?listingType=RENT' },
   { icon: MapPin, title: 'Short stays', copy: 'Furnished, flexible rentals', href: '/search?listingType=SHORT_TERM_RENT' },
-  { icon: TrendingUp, title: 'Land and commercial', copy: 'Plots, offices and retail', href: '/search?type=Land' },
+  { icon: TrendingUp, title: 'Land and commercial', copy: 'Plots, offices and retail', href: '/land' },
 ];
 
 const steps = [
@@ -135,6 +135,7 @@ export default async function HomePage() {
             <nav aria-label="Main" className="hidden items-center gap-7 text-sm font-medium text-white/75 md:flex">
               <Link href="/search" className="transition hover:text-white">Buy</Link>
               <Link href="/search?listingType=RENT" className="transition hover:text-white">Rent</Link>
+              <Link href="/land" className="transition hover:text-white">Land</Link>
               <Link href="/messages" className="transition hover:text-white">Messages</Link>
               <Link href="/dashboard" className="transition hover:text-white">Dashboard</Link>
               <Link href="/listings/new" className="transition hover:text-white">List property</Link>
@@ -326,7 +327,7 @@ export default async function HomePage() {
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link href="/search?listingType=SALE" className="hover:text-white">Buy</Link></li>
               <li><Link href="/search?listingType=RENT" className="hover:text-white">Rent</Link></li>
-              <li><Link href="/search?type=Land" className="hover:text-white">Land</Link></li>
+              <li><Link href="/land" className="hover:text-white">Land</Link></li>
               <li><Link href="/search?type=Commercial%20property" className="hover:text-white">Commercial</Link></li>
             </ul>
           </div>

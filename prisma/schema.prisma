@@ -466,6 +466,14 @@ model Property {
   hasPool       Boolean           @default(false)
   hasSecurity   Boolean           @default(false)
   yearBuilt     Int?
+  landUse       String?
+  landTitleType String?
+  roadAccess    String?
+  hasSurveyPlan Boolean?
+  isFenced      Boolean?
+  leaseTermYears Int?
+  titleVerified Boolean           @default(false)
+  titleVerifiedAt DateTime?
   viewCount     Int               @default(0)
   status        PropertyStatus    @default(DRAFT)
   verified      Boolean           @default(false)
@@ -508,6 +516,7 @@ model Property {
   @@index([sizeUnit, size])
   @@index([bedrooms, bathrooms])
   @@index([yearBuilt])
+  @@index([type, landUse])
   @@index([furnished, hasPool, hasSecurity])
   @@index([ownerId, viewCount])
   @@index([ownerId])

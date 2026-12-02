@@ -8,6 +8,7 @@ import { getCountryCurrency } from '@/lib/international';
 import { getLocationIdsWithinRadius, upsertLocationHierarchy, toSlug } from '@/lib/location';
 import { getCode } from 'country-list';
 import { excludePrivateDocumentUrls } from '@/lib/property-media-security';
+import { isLandType, parseLandInput } from '@/lib/land';
 
 function serializeProperty<T extends { price: Prisma.Decimal | unknown; size: Prisma.Decimal | unknown }>(property: T) {
   return { ...property, price: Number(property.price), size: Number(property.size) };
@@ -55,6 +56,9 @@ export async function GET(request: NextRequest) {
     hasPool: filters.hasPool === undefined ? undefined : filters.hasPool === 'true',
     hasSecurity: filters.hasSecurity === undefined ? undefined : filters.hasSecurity === 'true',
     yearBuilt: filters.yearBuiltFrom ? { gte: filters.yearBuiltFrom } : undefined,
+    landUse: filters.landUse,
+    landTitleType: filters.landTitleType,
+    titleVerified: filters.titleVerified ? true : undefined,
     price: {
       gte: filters.minPrice,
       lte: filters.maxPrice,
@@ -129,6 +133,11 @@ export async function POST(request: NextRequest) {
   const countryCode = String(body.countryCode ?? getCode(String(body.country ?? '')) ?? '').toUpperCase();
   const regionName = body.region ?? body.state;
   const neighborhood = body.neighborhood ?? body.area;
+  if (isLandType(body.type)) {
+    // Land has no rooms; the database still stores a count, so default it to zero.
+    if (body.bedrooms === undefined || body.bedrooms === '') body.bedrooms = 0;
+    if (body.bathrooms === undefined || body.bathrooms === '') body.bathrooms = 0;
+  }
   const required = ['title', 'description', 'type', 'listingType', 'price', 'bedrooms', 'bathrooms', 'size', 'city', 'address'];
   const missing = required.filter((field) => body[field] === undefined || body[field] === '');
   if (!countryCode) missing.push('countryCode');
@@ -137,6 +146,8 @@ export async function POST(request: NextRequest) {
   if (missing.length) return NextResponse.json({ error: `Missing fields: ${missing.join(', ')}` }, { status: 400 });
   const listingTypes = ['RENT', 'SALE', 'SHORT_TERM_RENT', 'LONG_TERM_RENT', 'LEASE'];
   if (!listingTypes.includes(String(body.listingType))) return NextResponse.json({ error: 'Choose a valid listing type.' }, { status: 400 });
+  const land = parseLandInput(body);
+  if ('error' in land) return NextResponse.json({ error: land.error }, { status: 400 });
   const currencyCode = String(body.currencyCode ?? getCountryCurrency(countryCode) ?? 'NGN').toUpperCase();
   if (!isCurrencyCode(currencyCode)) return NextResponse.json({ error: 'Choose a valid ISO listing currency.' }, { status: 400 });
   const numericFields = ['price', 'bedrooms', 'bathrooms', 'size'];
@@ -211,6 +222,7 @@ export async function POST(request: NextRequest) {
         hasSecurity: body.hasSecurity === true || body.hasSecurity === 'true' || body.hasSecurity === 'on',
         luxury: body.luxury === true || body.luxury === 'true' || body.luxury === 'on',
         yearBuilt: body.yearBuilt === undefined || body.yearBuilt === '' ? null : Math.max(1000, Math.floor(Number(body.yearBuilt))),
+        ...land.data,
         owner: { connect: { id: user.id } },
         agent: user.role === UserRole.AGENT || user.role === UserRole.PROPERTY_MANAGER ? { connect: { id: user.id } } : undefined,
         location: { create: locationData },
@@ -218,7 +230,11 @@ export async function POST(request: NextRequest) {
       },
       include: { location: true, amenities: true },
     });
+  }, { maxWait: 15000, timeout: 30000 }).catch((error: unknown) => {
+    console.error('Create listing failed', error);
+    return null;
   });
+  if (!property) return NextResponse.json({ error: 'Could not save the listing. Check your connection and try again.' }, { status: 503 });
 
   return NextResponse.json({ data: serializeProperty(property) }, { status: 201 });
 }

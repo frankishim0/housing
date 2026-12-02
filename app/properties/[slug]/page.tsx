@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Bath, BedDouble, CarFront, Check, MapPin, Share2, ShieldCheck, Star } from 'lucide-react';
+import { Bath, BedDouble, CarFront, Check, FileCheck2, MapPin, Share2, ShieldCheck, Star } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
@@ -14,6 +14,8 @@ import { PropertyValueEstimator } from '@/components/property-value-estimator';
 import { VALUATION_AMENITIES } from '@/lib/valuation';
 import { convertMeasurement, formatMeasurement } from '@/lib/international';
 import { PropertyMap } from '@/components/property-map';
+import { AdminTitleVerify } from '@/components/admin-title-verify';
+import { isLandType, landTitleLabel, landUseLabel, roadAccessLabel } from '@/lib/land';
 import { PropertyMediaManager } from '@/components/property-media-manager';
 import { sortPublicMedia } from '@/lib/property-media-management';
 
@@ -190,12 +192,29 @@ export default async function PropertyDetailsPage({ params }: { params: Promise<
               </div>
             </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-4">
+            {isLandType(property.type) ? (
+              <>
+                <div className="mt-6 grid gap-4 sm:grid-cols-4">
+                  <div className="rounded-2xl bg-slate-50 p-4"><div className="flex items-center gap-2 text-slate-500"><MapPin size={16} /> Location</div><p className="mt-2 font-semibold text-slate-900">{[property.location.area, property.location.city, property.location.state, property.location.country].filter(Boolean).join(', ')}</p></div>
+                  <div className="rounded-2xl bg-slate-50 p-4"><div className="text-slate-500">Plot size</div><p className="mt-2 font-semibold text-slate-900">{formatMeasurement(convertMeasurement(property.size, property.sizeUnit, currentUser?.measurementUnit ?? property.sizeUnit), currentUser?.measurementUnit ?? property.sizeUnit)}</p></div>
+                  <div className="rounded-2xl bg-slate-50 p-4"><div className="text-slate-500">Land use</div><p className="mt-2 font-semibold text-slate-900">{landUseLabel(property.landUse) || 'Not stated'}</p></div>
+                  <div className="rounded-2xl bg-slate-50 p-4"><div className="flex items-center gap-2 text-slate-500"><FileCheck2 size={16} /> Title</div><p className="mt-2 font-semibold text-slate-900">{landTitleLabel(property.landTitleType) || 'Not stated'}</p>{property.titleVerified && <p className="mt-1 text-xs font-semibold text-amber-700">Title verified by Nova Domus</p>}</div>
+                  <div className="rounded-2xl bg-slate-50 p-4"><div className="text-slate-500">Road access</div><p className="mt-2 font-semibold text-slate-900">{roadAccessLabel(property.roadAccess) || 'Not stated'}</p></div>
+                  <div className="rounded-2xl bg-slate-50 p-4"><div className="text-slate-500">Survey plan</div><p className="mt-2 font-semibold text-slate-900">{property.hasSurveyPlan === null || property.hasSurveyPlan === undefined ? 'Not stated' : property.hasSurveyPlan ? 'Available' : 'Not yet'}</p></div>
+                  <div className="rounded-2xl bg-slate-50 p-4"><div className="text-slate-500">Fenced</div><p className="mt-2 font-semibold text-slate-900">{property.isFenced === null || property.isFenced === undefined ? 'Not stated' : property.isFenced ? 'Yes' : 'No'}</p></div>
+                  {property.leaseTermYears ? <div className="rounded-2xl bg-slate-50 p-4"><div className="text-slate-500">Lease term</div><p className="mt-2 font-semibold text-slate-900">{property.leaseTermYears} years</p></div> : null}
+                </div>
+                <p className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Before paying for land, have a lawyer check the title at the land registry and a licensed surveyor confirm the boundaries. A listing badge is not legal advice.</p>
+                {currentUser?.role === 'ADMIN' && <AdminTitleVerify propertyId={property.id} verified={Boolean(property.titleVerified)} />}
+              </>
+            ) : (
+              <div className="mt-6 grid gap-4 sm:grid-cols-4">
               <div className="rounded-2xl bg-slate-50 p-4"><div className="flex items-center gap-2 text-slate-500"><MapPin size={16} /> Location</div><p className="mt-2 font-semibold text-slate-900">{[property.location.area, property.location.city, property.location.state, property.location.country].filter(Boolean).join(', ')}</p></div>
               <div className="rounded-2xl bg-slate-50 p-4"><div className="flex items-center gap-2 text-slate-500"><BedDouble size={16} /> Bedrooms</div><p className="mt-2 font-semibold text-slate-900">{property.bedrooms}</p></div>
               <div className="rounded-2xl bg-slate-50 p-4"><div className="flex items-center gap-2 text-slate-500"><Bath size={16} /> Bathrooms</div><p className="mt-2 font-semibold text-slate-900">{property.bathrooms}</p></div>
               <div className="rounded-2xl bg-slate-50 p-4"><div className="flex items-center gap-2 text-slate-500"><CarFront size={16} /> Size</div><p className="mt-2 font-semibold text-slate-900">{formatMeasurement(convertMeasurement(property.size, property.sizeUnit, currentUser?.measurementUnit ?? property.sizeUnit), currentUser?.measurementUnit ?? property.sizeUnit)}</p></div>
-            </div>
+              </div>
+            )}
 
             <div className="mt-8">
               <h2 className="text-2xl font-semibold text-slate-900">Description</h2>

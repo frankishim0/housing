@@ -53,6 +53,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     hasPool: filters.hasPool === undefined ? undefined : filters.hasPool === 'true',
     hasSecurity: filters.hasSecurity === undefined ? undefined : filters.hasSecurity === 'true',
     yearBuilt: filters.yearBuiltFrom ? { gte: filters.yearBuiltFrom } : undefined,
+    landUse: filters.landUse,
+    landTitleType: filters.landTitleType,
+    titleVerified: filters.titleVerified ? true : undefined,
     price: { gte: filters.minPrice, lte: filters.maxPrice },
     location: Object.values(locationWhere).some((value) => value !== undefined) ? locationWhere : undefined,
   };

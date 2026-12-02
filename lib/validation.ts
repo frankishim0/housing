@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import { countries, isCurrencyCode } from '@/lib/international';
+import { LAND_TITLE_TYPES, LAND_USES, ROAD_ACCESS } from '@/lib/land';
 
 const countryCodeSchema = z.string().trim().length(2).toUpperCase().refine(
   (code) => countries.some((country) => country.code === code),
@@ -87,6 +88,9 @@ export const propertySearchSchema = z.object({
   maxSize: optionalNonnegativeNumber,
   sizeUnit: z.preprocess(blankAsUndefined, z.enum(['SQUARE_METERS', 'SQUARE_FEET', 'ACRES', 'HECTARES']).optional()),
   yearBuiltFrom: z.preprocess(blankAsUndefined, z.coerce.number().int().min(1000).max(new Date().getFullYear()).optional()),
+  landUse: z.preprocess(blankAsUndefined, z.enum(LAND_USES).optional()),
+  landTitleType: z.preprocess(blankAsUndefined, z.enum(LAND_TITLE_TYPES).optional()),
+  titleVerified: z.preprocess(blankAsUndefined, z.enum(['true']).optional()),
   latitude: z.preprocess(blankAsUndefined, z.coerce.number().min(-90).max(90).optional()),
   longitude: z.preprocess(blankAsUndefined, z.coerce.number().min(-180).max(180).optional()),
   radiusKm: z.preprocess(blankAsUndefined, z.coerce.number().positive().max(500).optional()),
@@ -128,6 +132,12 @@ export const propertyUpdateSchema = z.object({
   hasPool: z.boolean().optional(),
   hasSecurity: z.boolean().optional(),
   luxury: z.boolean().optional(),
+  landUse: z.enum(LAND_USES).nullable().optional(),
+  landTitleType: z.enum(LAND_TITLE_TYPES).nullable().optional(),
+  roadAccess: z.enum(ROAD_ACCESS).nullable().optional(),
+  hasSurveyPlan: z.boolean().nullable().optional(),
+  isFenced: z.boolean().nullable().optional(),
+  leaseTermYears: z.coerce.number().int().min(1).max(999).nullable().optional(),
   status: z.enum(['DRAFT', 'PENDING_REVIEW', 'REJECTED', 'PUBLISHED', 'PAUSED', 'RENTED', 'SOLD', 'SUSPENDED']).optional(),
   amenities: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
   location: z.object({
